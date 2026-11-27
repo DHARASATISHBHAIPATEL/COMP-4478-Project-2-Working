@@ -44,10 +44,11 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        inputX = Input.GetAxisRaw("Horizontal");
-        isRunning = Input.GetButton("Fire3");
+        // Read keyboard or controller through GameInput, which follows the Input Device setting.
+        inputX = GameInput.MoveX();
+        isRunning = GameInput.RunHeld();
 
-        if (Input.GetButtonDown("Jump"))
+        if (GameInput.JumpPressed())
         {
             jumpPressed = true;
         }
