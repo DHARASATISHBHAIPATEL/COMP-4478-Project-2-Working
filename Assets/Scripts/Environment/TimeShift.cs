@@ -67,8 +67,10 @@ public class TimeShift : MonoBehaviour
         Bounds body = playerCollider.bounds;
         body.Expand(-0.08f); // a little forgiveness at the edges
         // Both times share the same grid: one tile = one world unit, starting at (0, 0).
-        int minX = Mathf.FloorToInt(body.min.x), maxX = Mathf.FloorToInt(body.max.x);
-        int minY = Mathf.FloorToInt(body.min.y), maxY = Mathf.FloorToInt(body.max.y);
+        // The level can sit anywhere in the scene, so measure from the level's own starting corner.
+        Vector3 origin = presentWorld.transform.parent != null ? presentWorld.transform.parent.position : Vector3.zero;
+        int minX = Mathf.FloorToInt(body.min.x - origin.x), maxX = Mathf.FloorToInt(body.max.x - origin.x);
+        int minY = Mathf.FloorToInt(body.min.y - origin.y), maxY = Mathf.FloorToInt(body.max.y - origin.y);
         for (int x = minX; x <= maxX; x++)
             for (int y = minY; y <= maxY; y++)
                 if (other.HasTile(new Vector3Int(x, y, 0))) return true;

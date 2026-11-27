@@ -39,14 +39,24 @@ public static class TwoTimesLevelBuilder
     {
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
-        // Keep Zack's original painted tilemap, just switch it off so it doesn't overlap.
-        foreach (var root in scene.GetRootGameObjects())
-            if (root.name == "Grid") root.SetActive(false);
-
         var old = GameObject.Find("TwoTimesLevel");
         if (old != null) Object.DestroyImmediate(old);
-        foreach (var p in Object.FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None))
-            Object.DestroyImmediate(p.gameObject);
+
+        // Zack's opening room (the "Grid" tilemaps) stays exactly as it is.
+        // The two-times level is placed to the right of it, and a doorway in the room leads there.
+        GameObject room = null;
+        foreach (var root in scene.GetRootGameObjects())
+            if (root.name == "Grid") room = root;
+        Bounds roomBounds = new Bounds(Vector3.zero, Vector3.zero);
+        if (room != null)
+        {
+            bool first = true;
+            foreach (var r in room.GetComponentsInChildren<Renderer>())
+            {
+                if (first) { roomBounds = r.bounds; first = false; } else roomBounds.Encapsulate(r.bounds);
+            }
+        }
+        Vector3 levelOrigin = room != null ? new Vector3(Mathf.Ceil(roomBounds.max.x) + 4f, -3f, 0f) : Vector3.zero;
 
         var level = new GameObject("TwoTimesLevel");
         var present = Child(level, "Present");
@@ -137,25 +147,52 @@ public static class TwoTimesLevelBuilder
         shift.presentTiles = presentTiles;
         shift.pastTiles = pastTiles;
         shift.backgroundLayers = bgLayers;
-        manager.AddComponent<LevelRespawn>();
+        var respawn = manager.AddComponent<LevelRespawn>();
+        respawn.fallLimitY = levelOrigin.y - 3f;
 
-        // Player (Vishwaraj's prefab), standing on the first ground.
-        var playerPrefab = Load<GameObject>("Assets/Prefab/Player.prefab");
-        var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, scene);
-        player.transform.position = new Vector3(2.5f, 3.6f, 0f);
+        // Where the player arrives in this level.
+        var start = Child(level, "Start");
+        start.transform.position = new Vector3(2.5f, 3.6f, 0f);
+
+        // Move the whole level next to Zack's room (everything above was built at 0,0).
+        level.transform.position = levelOrigin;
+
+        // Player: keep the one already in the scene (Zack's start position); add one only if there is none.
+        var existing = Object.FindAnyObjectByType<PlayerMovement>();
+        GameObject player;
+        if (existing != null) player = existing.gameObject;
+        else
+        {
+            var playerPrefab = Load<GameObject>("Assets/Prefab/Player.prefab");
+            player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, scene);
+            player.transform.position = start.transform.position;
+        }
         // PlayerMovement plays jump/footstep sounds through an AudioSource, but the prefab has none,
         // so one is added to this copy of the player only (the prefab itself is not changed).
         if (player.GetComponent<AudioSource>() == null) player.AddComponent<AudioSource>().playOnAwake = false;
 
-        // Camera follows the player inside the level edges.
+        // Doorway at the right end of Zack's room that takes the player into this level.
+        if (room != null)
+        {
+            var door = Child(level, "RoomDoorway");
+            door.transform.position = new Vector3(roomBounds.max.x - 1.6f, roomBounds.center.y, 0f);
+            var doorBox = door.AddComponent<BoxCollider2D>();
+            doorBox.isTrigger = true;
+            doorBox.size = new Vector2(0.6f, roomBounds.size.y);
+            door.AddComponent<LevelEntrance>().destination = start.transform;
+        }
+
+        // Camera follows the player inside the edges of the room and the level.
         var cam = Camera.main;
         cam.orthographic = true;
-        cam.orthographicSize = 5f;
+        cam.orthographicSize = 3.5f;
         var follow = cam.GetComponent<CameraFollow>();
         if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
         follow.target = player.transform;
-        follow.minX = 0f; follow.maxX = Map[0].Length; follow.minY = -1f; follow.maxY = 13f;
-        cam.transform.position = new Vector3(9f, 5f, -10f);
+        follow.minX = room != null ? Mathf.Min(roomBounds.min.x, levelOrigin.x) : levelOrigin.x;
+        follow.maxX = levelOrigin.x + Map[0].Length;
+        follow.minY = (room != null ? Mathf.Min(roomBounds.min.y, levelOrigin.y) : levelOrigin.y) - 1f;
+        follow.maxY = levelOrigin.y + 13f;
 
         EditorSceneManager.SaveScene(scene);
 
