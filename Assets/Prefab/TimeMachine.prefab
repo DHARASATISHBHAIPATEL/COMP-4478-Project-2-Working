@@ -92,7 +92,7 @@ SpriteRenderer:
   m_Size: {x: 32, y: 32}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!95 &5632556336793694878
@@ -126,12 +126,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 6591650138779168080}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9872ab1af4a2d414c8e8f3810af94fd4, type: 3}
+  m_Script: {fileID: 11500000, guid: e33ce09573b199d42bc4a1987fd91890, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimeMachine
-  activateSound: {fileID: 8300000, guid: 7845b6a3085a6a744b7b4badc89a636c, type: 3}
-  sinkSound: {fileID: 8300000, guid: 3dd623ebd88848545b9a67f3fec24f63, type: 3}
-  testKeys: 1
+  activateSound: {fileID: 0}
+  sinkSound: {fileID: 0}
+  testKeys: 0
 --- !u!82 &7603103147394567147
 AudioSource:
   m_ObjectHideFlags: 0
