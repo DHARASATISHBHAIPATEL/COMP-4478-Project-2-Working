@@ -25,18 +25,12 @@ public class NPCBehaviour : MonoBehaviour{
         if (dialoguePanel != null){
             dialoguePanel.SetActive(false);
         }
-        playerMovement = FindAnyObjectByType<PlayerMovement>();
-        if (playerMovement == null){
-            Debug.LogError("Player movement not found");
-        }
     }
-
     void Update(){
         if (Keyboard.current == null){
             return;
         }
-        if (playerNearby &&
-            Keyboard.current.eKey.wasPressedThisFrame){
+        if (playerNearby && Keyboard.current.eKey.wasPressedThisFrame){
             if (!isTalking){
                 StartDialogue();
             }
@@ -45,15 +39,15 @@ public class NPCBehaviour : MonoBehaviour{
             }
         }
     }
-
     private void StartDialogue(){
-        if (!hasTalkedBefore){
-            currentDialogueLines = firstDialogueLines;
-        } else {
-            currentDialogueLines = repeatDialogueLines;
+        if (playerMovement == null){
+            return;
         }
-        if (currentDialogueLines == null ||
-        currentDialogueLines.Length == 0){
+        currentDialogueLines = hasTalkedBefore
+            ? repeatDialogueLines
+            : firstDialogueLines;
+
+        if (currentDialogueLines == null || currentDialogueLines.Length == 0){
             Debug.LogWarning(npcName + " has no dialogue");
             return;
         }
@@ -65,10 +59,11 @@ public class NPCBehaviour : MonoBehaviour{
         nameText.text = npcName;
         ShowLine();
     }
-
     private void NextLine(){
         if (isTyping){
-            StopCoroutine(typingCoroutine);
+            if (typingCoroutine != null){
+                StopCoroutine(typingCoroutine);
+            }
             dialogueText.text = currentDialogueLines[currentLine];
             isTyping = false;
             typingCoroutine = null;
@@ -82,14 +77,12 @@ public class NPCBehaviour : MonoBehaviour{
             ShowLine();
         }
     }
-
     private void ShowLine(){
         if (typingCoroutine != null){
             StopCoroutine(typingCoroutine);
         }
         typingCoroutine = StartCoroutine(TypeLine());
     }
-
     private IEnumerator TypeLine(){
         isTyping = true;
         dialogueText.text = "";
@@ -101,7 +94,6 @@ public class NPCBehaviour : MonoBehaviour{
         isTyping = false;
         typingCoroutine = null;
     }
-
     private void EndDialogue(){
         isTalking = false;
         isTyping = false;
@@ -109,23 +101,29 @@ public class NPCBehaviour : MonoBehaviour{
             StopCoroutine(typingCoroutine);
             typingCoroutine = null;
         }
-        playerMovement.canMove = true;
+        if (playerMovement != null){
+            playerMovement.canMove = true;
+        }
         dialoguePanel.SetActive(false);
     }
-
     private void OnTriggerEnter2D(Collider2D other){
-        if (other.CompareTag("Player")){
+        PlayerMovement movement =
+            other.GetComponentInParent<PlayerMovement>();
+        if (movement != null){
+            playerMovement = movement;
             playerNearby = true;
-            Debug.Log("Press E to talk");
+            Debug.Log("Press E to talk to " + npcName);
         }
     }
-
     private void OnTriggerExit2D(Collider2D other){
-        if (other.CompareTag("Player")){
+        PlayerMovement movement =
+            other.GetComponentInParent<PlayerMovement>();
+        if (movement != null && movement == playerMovement){
             playerNearby = false;
             if (isTalking){
                 EndDialogue();
-                }
+            }
+            playerMovement = null;
         }
     }
 }
