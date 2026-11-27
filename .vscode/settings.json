@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "COMP4478Project2.slnx"
+    "dotnet.defaultSolution": "COMP4478-Project2.slnx"
 }
